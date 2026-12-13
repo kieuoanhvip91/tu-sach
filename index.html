@@ -51,7 +51,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const sb = createClient('https://adfbdlrdjnuppooizigv.supabase.co', 'sb_publishable_MuRXH0X6Ml3jUgzl2XGg9w_lQKFbY6K');
 const OWNER = 'kieuoanh0912@gmail.com', ROT_DAYS = 14;
 const TABS = [['','📚','Tất cả'],['Mới','✨','Sách mới'],['Hay đọc','❤️','Hay đọc'],['Luân phiên','🔄','Luân phiên'],['Thanh lý','🎁','Cho đi']];
-const SHELF = {'Mới':'new','Hay đọc':'fav','Luân phiên':'rot','Thanh lý':'out'};
+const SHELF = {'Mới':'new','Hay đọc':'fav','Luân phiên':'rot','Thanh lý':'out'}, NOSHELF = 'Chưa vào kệ', NOTOPIC = 'Chưa xếp';
 const TOPICS = ['Truyện tranh & Ehon','Khoa học & Tự nhiên','Giao thông','Kỹ năng sống','Nghề nghiệp','Tiếng Anh','Toán & Tư duy','Cổ tích','Khác'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,7 +96,7 @@ function render(){
   <input class="in" style="margin:0 0 4px" placeholder="🔎 Tìm tên, tác giả, bộ sách…" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(window._t);window._t=setTimeout(render,250)">
   <div class="chips"><button class="chip ${!S.topic?'on':''}" onclick="set('topic','')">Mọi chủ đề</button>${topics.map(t=>`<button class="chip ${S.topic===t?'on':''}" onclick="set('topic','${esc(t)}')">${esc(t)} ${inTab.filter(b=>b.topic===t).length}</button>`).join('')}</div>
   <div class="grid">${L.map(card).join('')||'<p class="muted small">Chưa có sách.</p>'}</div>
-  ${addForm()}`;
+  ${S.tab?`<button class="btn" style="width:100%;margin-top:14px" onclick="set('tab','')">📚 Thêm sách / xếp chủ đề ở mục Tất cả</button>`:addForm()}`;
 }
 window.render = render; window.S = S;
 
@@ -114,10 +114,9 @@ function card(b){
   return `<div class="bk"><div class="ph" style="${img?`background-image:url('${esc(img)}')`:''}" onclick="view(${b.id})">${img?'':'📖'}</div>
   <div class="bd"><b>${esc(b.title)}</b>
     <span class="small muted">${esc(b.author||'')}</span>
-    <span class="tag">${esc(b.topic)}</span>
-    ${!S.tab?`<span class="tag ${SHELF[b.shelf]}">${esc(b.shelf)}</span>`:''}
+    ${!S.tab?sorter(b):`<span class="tag">${esc(b.topic)}</span>`}
     ${due?`<span class="tag ${due<=today()?'due':'rot'}">Luân phiên · đổi ${dm(due)}</span>`:''}
-    ${b.shelf==='Luân phiên'?`<label class="ck"><input type="checkbox" onchange="pick(${b.id},this.checked)"> Cho lên kệ Hay đọc</label>`
+    ${!S.tab?'':b.shelf==='Luân phiên'?`<label class="ck"><input type="checkbox" onchange="pick(${b.id},this.checked)"> Cho lên kệ Hay đọc</label>`
       :due?`<label class="ck"><input type="checkbox" checked onchange="pick(${b.id},this.checked)"> Đang đọc lượt này</label>`
       :`<select class="mv" onchange="move(${b.id},this.value)">${Object.keys(SHELF).map(s=>`<option ${s===b.shelf?'selected':''}>${s}</option>`).join('')}</select>`}
   </div></div>`;
@@ -127,7 +126,12 @@ window.pick = async (id,on) => {
   err((await sb.from('kid_book').update(on?{shelf:'Hay đọc',from_rot:true,since:today()}:{shelf:'Luân phiên',from_rot:false,since:today()}).eq('id',id)).error);
   toast(on?'Đã chuyển sang Hay đọc':'Đã trả về Luân phiên'); refresh();
 };
-window.move = async (id,shelf) => { err((await sb.from('kid_book').update({shelf,from_rot:false,since:today()}).eq('id',id)).error); toast('Đã chuyển sang '+shelf); refresh(); };
+window.move = async (id,shelf) => { shelf ||= null; err((await sb.from('kid_book').update({shelf,from_rot:false,since:today()}).eq('id',id)).error); toast(shelf?'Đã chuyển sang '+shelf:'Đã bỏ khỏi kệ'); refresh(); };
+window.retopic = async (id,topic) => { err((await sb.from('kid_book').update({topic}).eq('id',id)).error); toast('Đã xếp vào '+topic); refresh(); };
+// Mục Tất cả: mỗi cuốn có 2 ô chọn Chủ đề + Kệ (tab) để chị tự xếp
+const opts = (list,cur) => list.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('');
+const sorter = b => `<select class="mv" onchange="retopic(${b.id},this.value)">${opts([NOTOPIC,...TOPICS,...(TOPICS.includes(b.topic)||b.topic===NOTOPIC?[]:[b.topic])].map(t=>[t,(t===NOTOPIC?'📂 ':'')+t]),b.topic)}</select>
+    <select class="mv" style="margin-top:0" onchange="move(${b.id},this.value)">${opts([['','🗂 '+NOSHELF],...TABS.slice(1).map(t=>[t[0],t[1]+' '+t[2]])],b.shelf||'')}</select>`;
 window.swapRound = async () => {
   const ids = rotOut().map(b=>b.id); if(!ids.length||!confirm(`Trả ${ids.length} cuốn về kệ Luân phiên?`)) return;
   err((await sb.from('kid_book').update({shelf:'Luân phiên',from_rot:false,since:today()}).in('id',ids)).error);
@@ -155,7 +159,7 @@ async function upload(file){
 }
 const FIELDS = ['title','topic','author','translator','series','publisher','age','note'];
 window.saveBook = async id => {
-  const row = Object.fromEntries(FIELDS.map(k=>[k,$('#e_'+k).value.trim()||null])); if(!row.title) return toast('Cần tên sách'); row.topic ||= 'Khác';
+  const row = Object.fromEntries(FIELDS.map(k=>[k,$('#e_'+k).value.trim()||null])); if(!row.title) return toast('Cần tên sách'); row.topic ||= NOTOPIC;
   const fl = $('#e_file').files[0]; if(fl) row.photo = await upload(fl);
   err((await sb.from('kid_book').update(row).eq('id',id)).error); $('#dlg').innerHTML=''; toast('Đã lưu'); refresh();
 };
@@ -165,13 +169,13 @@ const addForm = () => `<details class="card" style="margin-top:14px"><summary>�
   <p class="small muted">Hoặc gửi ảnh bìa cho Trợ lý Oanh trên Telegram, em tự nhập và xếp chủ đề.</p>
   <input id="a_file" class="in" type="file" accept="image/*">
   <input id="a_title" class="in" placeholder="Tên sách *">
-  <div class="g2"><input id="a_topic" class="in" placeholder="Chủ đề" list="tps2" value="${esc(S.topic)}"><select id="a_shelf" class="in">${Object.keys(SHELF).map(s=>`<option ${s===(S.tab||'Mới')?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div class="g2"><input id="a_topic" class="in" placeholder="Chủ đề" list="tps2" value="${esc(S.topic)}"><select id="a_shelf" class="in">${opts([['',NOSHELF],...Object.keys(SHELF).map(s=>[s,s])],'')}</select></div>
   <div class="g2"><input id="a_author" class="in" placeholder="Tác giả"><input id="a_age" class="in" placeholder="Độ tuổi"></div>
   <button class="btn pri" style="width:100%;margin-top:10px" onclick="addBook()">Lưu</button>
   <datalist id="tps2">${TOPICS.map(t=>`<option value="${t}">`).join('')}</datalist></details>`;
 window.addBook = async () => {
   const title=$('#a_title').value.trim(); if(!title) return toast('Cần tên sách');
-  const fl=$('#a_file').files[0], row={title,topic:$('#a_topic').value.trim()||'Khác',shelf:$('#a_shelf').value,author:$('#a_author').value.trim()||null,age:$('#a_age').value.trim()||null};
+  const fl=$('#a_file').files[0], row={title,topic:$('#a_topic').value.trim()||NOTOPIC,shelf:$('#a_shelf').value||null,author:$('#a_author').value.trim()||null,age:$('#a_age').value.trim()||null};
   if(fl) row.photo = await upload(fl);
   err((await sb.from('kid_book').insert(row)).error); toast('Đã thêm'); refresh();
 };
