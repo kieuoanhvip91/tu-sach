@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tủ sách của con</title>
+<meta name="apple-mobile-web-app-title" content="Tủ sách"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#335D8A"><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Cùng bộ màu Navy Pastel với Tí hon Học */
+:root{--brand:#335D8A;--ink:#172F57;--brand-50:#EAF4FD;--pink:#F9C8D8;--mint:#CDEBD9;--yellow:#FFE7A3;--bg:#FFF9F6;--line:#E3E8F0;--muted:#6B7280}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}.hidden{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px calc(80px + env(safe-area-inset-bottom))}
+.card{background:#fff;border-radius:18px;border:1.5px solid var(--line);padding:14px;margin-bottom:14px}
+.in{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;outline:0;margin-top:8px}.in:focus{border-color:var(--brand)}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--brand-50);color:var(--brand)}.btn.pri{background:var(--brand);color:#fff}.btn.sm{padding:5px 10px;font-size:13px;border-radius:9px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:var(--muted)}.small{font-size:13px}
+h1{font-size:21px;margin:4px 0 12px;padding:18px 16px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#335D8A,#6F9CC9 75%,#EAF4FD)}h3{margin:0 0 8px;font-size:16px;color:var(--brand)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:2px}.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}.chip.on{background:var(--pink);border-color:var(--pink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bk{background:#fff;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.bk .ph{aspect-ratio:3/4;background:var(--brand-50) center/cover no-repeat;cursor:pointer;display:grid;place-items:center;font-size:34px}
+.bk .bd{padding:8px 10px;flex:1;display:flex;flex-direction:column;gap:4px}.bk b{font-size:13.5px;line-height:1.3}
+.tag{font-size:11.5px;border-radius:8px;padding:1px 7px;background:var(--brand-50);color:var(--brand);align-self:flex-start}
+.tag.new{background:var(--yellow);color:var(--ink)}.tag.fav{background:var(--pink);color:var(--ink)}.tag.rot{background:var(--mint);color:var(--ink)}.tag.out{background:#eee;color:var(--muted)}.tag.due{background:#FDE2E1;color:#B42318}
+.ck{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin-top:auto}.ck input{width:18px;height:18px;accent-color:var(--brand)}
+select.mv{font-size:12.5px;border:1.5px solid var(--line);border-radius:9px;padding:4px;background:#fff;margin-top:auto}
+.tab{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tab button{flex:1;border:0;background:none;font-size:11.5px;font-weight:600;color:var(--muted);padding:4px 0}.tab button.on{color:var(--brand)}.tab b{display:block;font-size:19px}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}.login .card{width:100%;max-width:360px;text-align:center}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 16px;border-radius:12px;z-index:9}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:14px;z-index:8}.dlg .card{width:100%;max-width:480px;max-height:92vh;overflow:auto;margin:0}
+.dlg img{width:100%;border-radius:12px}details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<div id="login" class="login hidden"><div class="card">
+  <img src="icon-180.png" alt="" width="72" height="72" style="border-radius:18px"><h2 style="margin:4px 0">Tủ sách của con</h2>
+  <p class="muted small">Dùng cùng email & mật khẩu với Tí hon Studio</p>
+  <input id="lemail" class="in" type="email" value="kieuoanh0912@gmail.com" autocomplete="email">
+  <input id="lpass" class="in" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="event.key==='Enter'&&login()">
+  <button class="btn pri" style="width:100%;margin-top:12px" onclick="login()">Đăng nhập</button>
+  <p id="lmsg" class="small muted"></p>
+</div></div>
+<div id="app" class="hidden"><div class="wrap" id="main"></div><nav class="tab" id="tab"></nav></div>
+<div id="dlg"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// Khoá publishable công khai; dữ liệu + ảnh bảo vệ bằng RLS is_owner().
+const sb = createClient('https://adfbdlrdjnuppooizigv.supabase.co', 'sb_publishable_MuRXH0X6Ml3jUgzl2XGg9w_lQKFbY6K');
+const OWNER = 'kieuoanh0912@gmail.com', ROT_DAYS = 14;
+const TABS = [['','📚','Tất cả'],['Mới','✨','Sách mới'],['Hay đọc','❤️','Hay đọc'],['Luân phiên','🔄','Luân phiên'],['Thanh lý','🎁','Cho đi']];
+const SHELF = {'Mới':'new','Hay đọc':'fav','Luân phiên':'rot','Thanh lý':'out'};
+const TOPICS = ['Truyện tranh & Ehon','Khoa học & Tự nhiên','Giao thông','Kỹ năng sống','Nghề nghiệp','Tiếng Anh','Toán & Tư duy','Khác'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDays = (d,n) => new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+const dm = d => d.split('-').reverse().slice(0,2).join('/');
+const S = {tab:'', topic:'', q:'', books:[], url:{}};
+const toast = t => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),1800); };
+const err = e => { if(e){ toast('Lỗi: '+e.message); throw e; } };
+
+async function load(){
+  const r = await sb.from('kid_book').select('*').order('id',{ascending:false}); err(r.error); S.books = r.data;
+  const need = S.books.filter(b=>b.photo && !S.url[b.photo]).map(b=>b.photo);
+  if(need.length){ const {data} = await sb.storage.from('kid-books').createSignedUrls(need, 86400); (data||[]).forEach(x=>{ if(x.signedUrl) S.url[x.path]=x.signedUrl; }); }
+}
+const refresh = async () => { await load(); render(); };
+window.login = async () => {
+  const email=$('#lemail').value.trim().toLowerCase();
+  if(email!==OWNER) return $('#lmsg').textContent='Email này không có quyền.';
+  const {error}=await sb.auth.signInWithPassword({email,password:$('#lpass').value});
+  if(error) $('#lmsg').textContent='Sai mật khẩu (dùng mật khẩu của Tí hon Studio).';
+};
+sb.auth.onAuthStateChange(async (_e,s) => {
+  $('#login').classList.toggle('hidden',!!s); $('#app').classList.toggle('hidden',!s);
+  if(s && !S.booted){ S.booted=1; await refresh(); }
+});
+window.set = (k,v) => { S[k]=v; render(); if(k==='tab') scrollTo(0,0); };
+
+// Lượt luân phiên: sách lấy từ kệ Luân phiên sang Hay đọc, hết 14 ngày thì đến hạn đổi
+const rotOut = () => S.books.filter(b=>b.shelf==='Hay đọc' && b.from_rot);
+const dueOf = b => addDays(b.since, ROT_DAYS);
+
+function render(){
+  $('#tab').innerHTML = TABS.map(([k,i,l])=>`<button class="${S.tab===k?'on':''}" onclick="set('tab','${k}')"><b>${i}</b>${l}</button>`).join('');
+  const inTab = S.books.filter(b=>!S.tab||b.shelf===S.tab);
+  const q = S.q.toLowerCase();
+  const L = inTab.filter(b=>(!S.topic||b.topic===S.topic) && (!q||[b.title,b.author,b.series].join(' ').toLowerCase().includes(q)));
+  const topics = [...new Set(inTab.map(b=>b.topic))];
+  const title = (TABS.find(t=>t[0]===S.tab)||TABS[0]);
+  $('#main').innerHTML = `<h1>${title[1]} ${S.tab?title[2]:'Tủ sách của con'} · ${inTab.length} cuốn</h1>
+  ${S.tab==='Luân phiên'||S.tab==='Hay đọc'?rotCard():''}
+  <input class="in" style="margin:0 0 4px" placeholder="🔎 Tìm tên, tác giả, bộ sách…" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(window._t);window._t=setTimeout(render,250)">
+  <div class="chips"><button class="chip ${!S.topic?'on':''}" onclick="set('topic','')">Mọi chủ đề</button>${topics.map(t=>`<button class="chip ${S.topic===t?'on':''}" onclick="set('topic','${esc(t)}')">${esc(t)} ${inTab.filter(b=>b.topic===t).length}</button>`).join('')}</div>
+  <div class="grid">${L.map(card).join('')||'<p class="muted small">Chưa có sách.</p>'}</div>
+  ${addForm()}`;
+}
+window.render = render; window.S = S;
+
+function rotCard(){
+  const out = rotOut(), pool = S.books.filter(b=>b.shelf==='Luân phiên').length;
+  if(!out.length) return `<div class="card small">🔄 <b>Lịch luân phiên ${ROT_DAYS} ngày/lượt.</b> ${S.tab==='Luân phiên'?'Tick ô "Cho lên kệ Hay đọc" ở các cuốn muốn đọc lượt này, sách tự chuyển sang tab Hay đọc.':`Chưa có sách luân phiên trên kệ. Vào tab Luân phiên (${pool} cuốn) để chọn.`}</div>`;
+  const due = out.map(dueOf).sort()[0], late = due <= today();
+  return `<div class="card small">🔄 <b>Lượt này: ${out.length} cuốn từ Luân phiên</b> · đổi lượt ngày <b>${dm(due)}</b>${late?' <span class="tag due">Đến lượt đổi!</span>':''}
+    <div class="muted">Bấm "Đổi lượt" để trả các cuốn này về kệ Luân phiên, rồi tick chọn cuốn mới.</div>
+    <button class="btn sm ${late?'pri':''}" style="margin-top:6px" onclick="swapRound()">Đổi lượt</button></div>`;
+}
+function card(b){
+  const img = b.photo && S.url[b.photo];
+  const due = b.shelf==='Hay đọc' && b.from_rot ? dueOf(b) : '';
+  return `<div class="bk"><div class="ph" style="${img?`background-image:url('${esc(img)}')`:''}" onclick="view(${b.id})">${img?'':'📖'}</div>
+  <div class="bd"><b>${esc(b.title)}</b>
+    <span class="small muted">${esc(b.author||'')}</span>
+    <span class="tag">${esc(b.topic)}</span>
+    ${!S.tab?`<span class="tag ${SHELF[b.shelf]}">${esc(b.shelf)}</span>`:''}
+    ${due?`<span class="tag ${due<=today()?'due':'rot'}">Luân phiên · đổi ${dm(due)}</span>`:''}
+    ${b.shelf==='Luân phiên'?`<label class="ck"><input type="checkbox" onchange="pick(${b.id},this.checked)"> Cho lên kệ Hay đọc</label>`
+      :due?`<label class="ck"><input type="checkbox" checked onchange="pick(${b.id},this.checked)"> Đang đọc lượt này</label>`
+      :`<select class="mv" onchange="move(${b.id},this.value)">${Object.keys(SHELF).map(s=>`<option ${s===b.shelf?'selected':''}>${s}</option>`).join('')}</select>`}
+  </div></div>`;
+}
+// Tick ở kệ Luân phiên -> sang Hay đọc (đánh dấu from_rot); bỏ tick -> về Luân phiên
+window.pick = async (id,on) => {
+  err((await sb.from('kid_book').update(on?{shelf:'Hay đọc',from_rot:true,since:today()}:{shelf:'Luân phiên',from_rot:false,since:today()}).eq('id',id)).error);
+  toast(on?'Đã chuyển sang Hay đọc':'Đã trả về Luân phiên'); refresh();
+};
+window.move = async (id,shelf) => { err((await sb.from('kid_book').update({shelf,from_rot:false,since:today()}).eq('id',id)).error); toast('Đã chuyển sang '+shelf); refresh(); };
+window.swapRound = async () => {
+  const ids = rotOut().map(b=>b.id); if(!ids.length||!confirm(`Trả ${ids.length} cuốn về kệ Luân phiên?`)) return;
+  err((await sb.from('kid_book').update({shelf:'Luân phiên',from_rot:false,since:today()}).in('id',ids)).error);
+  S.tab='Luân phiên'; toast('Đã đổi lượt — tick chọn sách mới'); refresh();
+};
+
+window.view = id => {
+  const b = S.books.find(x=>x.id===id), img = b.photo && S.url[b.photo];
+  const f = (k,l) => `<label class="small muted">${l}<input id="e_${k}" class="in" style="margin-top:2px" value="${esc(b[k])}"></label>`;
+  $('#dlg').innerHTML = `<div class="dlg" onclick="if(event.target===this)this.remove()"><div class="card">
+    ${img?`<img src="${esc(img)}" alt="">`:''}
+    ${f('title','Tên sách')}<label class="small muted">Chủ đề<input id="e_topic" class="in" style="margin-top:2px" list="tps" value="${esc(b.topic)}"></label>
+    <div class="g2">${f('author','Tác giả')}${f('translator','Dịch giả')}</div>
+    ${f('series','Bộ sách')}<div class="g2">${f('publisher','NXB')}${f('age','Độ tuổi')}</div>${f('note','Ghi chú (con thích trang nào…)')}
+    <label class="small muted">Đổi ảnh<input id="e_file" class="in" type="file" accept="image/*"></label>
+    <div class="g2" style="margin-top:10px"><button class="btn pri" onclick="saveBook(${id})">Lưu</button><button class="btn" onclick="delBook(${id})">Xoá sách</button></div>
+    <datalist id="tps">${TOPICS.map(t=>`<option value="${t}">`).join('')}</datalist></div></div>`;
+};
+// Thu nhỏ ảnh trước khi tải (ảnh iPhone vài MB -> ~200KB)
+async function upload(file){
+  const im = await createImageBitmap(file), k = Math.min(1, 1000/Math.max(im.width,im.height));
+  const c = Object.assign(document.createElement('canvas'),{width:im.width*k|0,height:im.height*k|0}); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.8)), path = Date.now()+'.jpg';
+  err((await sb.storage.from('kid-books').upload(path, blob, {contentType:'image/jpeg'})).error); return path;
+}
+const FIELDS = ['title','topic','author','translator','series','publisher','age','note'];
+window.saveBook = async id => {
+  const row = Object.fromEntries(FIELDS.map(k=>[k,$('#e_'+k).value.trim()||null])); if(!row.title) return toast('Cần tên sách'); row.topic ||= 'Khác';
+  const fl = $('#e_file').files[0]; if(fl) row.photo = await upload(fl);
+  err((await sb.from('kid_book').update(row).eq('id',id)).error); $('#dlg').innerHTML=''; toast('Đã lưu'); refresh();
+};
+window.delBook = async id => { if(!confirm('Xoá hẳn cuốn này khỏi tủ?')) return; err((await sb.from('kid_book').delete().eq('id',id)).error); $('#dlg').innerHTML=''; refresh(); };
+
+const addForm = () => `<details class="card" style="margin-top:14px"><summary>➕ Thêm sách</summary>
+  <p class="small muted">Hoặc gửi ảnh bìa cho Trợ lý Oanh trên Telegram, em tự nhập và xếp chủ đề.</p>
+  <input id="a_file" class="in" type="file" accept="image/*">
+  <input id="a_title" class="in" placeholder="Tên sách *">
+  <div class="g2"><input id="a_topic" class="in" placeholder="Chủ đề" list="tps2" value="${esc(S.topic)}"><select id="a_shelf" class="in">${Object.keys(SHELF).map(s=>`<option ${s===(S.tab||'Mới')?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div class="g2"><input id="a_author" class="in" placeholder="Tác giả"><input id="a_age" class="in" placeholder="Độ tuổi"></div>
+  <button class="btn pri" style="width:100%;margin-top:10px" onclick="addBook()">Lưu</button>
+  <datalist id="tps2">${TOPICS.map(t=>`<option value="${t}">`).join('')}</datalist></details>`;
+window.addBook = async () => {
+  const title=$('#a_title').value.trim(); if(!title) return toast('Cần tên sách');
+  const fl=$('#a_file').files[0], row={title,topic:$('#a_topic').value.trim()||'Khác',shelf:$('#a_shelf').value,author:$('#a_author').value.trim()||null,age:$('#a_age').value.trim()||null};
+  if(fl) row.photo = await upload(fl);
+  err((await sb.from('kid_book').insert(row)).error); toast('Đã thêm'); refresh();
+};
+</script>
+</body>
+</html>
