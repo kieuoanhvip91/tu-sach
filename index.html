@@ -60,6 +60,8 @@ const addDays = (d,n) => new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).to
 const dm = d => d.split('-').reverse().slice(0,2).join('/');
 const S = {tab:'', topic:'', q:'', books:[], url:{}};
 const toast = t => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),1800); };
+// Rớt mạng (Load failed/Failed to fetch) thì thử lại tối đa 2 lần
+const retry = async f => { for(let i=0;;i++){ const r = await f(); if(!r.error || i>=2 || !/load failed|fetch|network/i.test(r.error.message)) return r; await new Promise(s=>setTimeout(s,1500)); } };
 const err = e => { if(e){ toast('Lỗi: '+e.message); throw e; } };
 
 async function load(){
@@ -155,13 +157,13 @@ async function upload(file){
   const im = await createImageBitmap(file), k = Math.min(1, 1000/Math.max(im.width,im.height));
   const c = Object.assign(document.createElement('canvas'),{width:im.width*k|0,height:im.height*k|0}); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.8)), path = Date.now()+'.jpg';
-  err((await sb.storage.from('kid-books').upload(path, blob, {contentType:'image/jpeg'})).error); return path;
+  err((await retry(()=>sb.storage.from('kid-books').upload(path, blob, {contentType:'image/jpeg',upsert:true}))).error); return path;
 }
 const FIELDS = ['title','topic','author','translator','series','publisher','age','note'];
 window.saveBook = async id => {
   const row = Object.fromEntries(FIELDS.map(k=>[k,$('#e_'+k).value.trim()||null])); if(!row.title) return toast('Cần tên sách'); row.topic ||= NOTOPIC;
   const fl = $('#e_file').files[0]; if(fl) row.photo = await upload(fl);
-  err((await sb.from('kid_book').update(row).eq('id',id)).error); $('#dlg').innerHTML=''; toast('Đã lưu'); refresh();
+  err((await retry(()=>sb.from('kid_book').update(row).eq('id',id))).error); $('#dlg').innerHTML=''; toast('Đã lưu'); refresh();
 };
 window.delBook = async id => { if(!confirm('Xoá hẳn cuốn này khỏi tủ?')) return; err((await sb.from('kid_book').delete().eq('id',id)).error); $('#dlg').innerHTML=''; refresh(); };
 
@@ -177,7 +179,7 @@ window.addBook = async () => {
   const title=$('#a_title').value.trim(); if(!title) return toast('Cần tên sách');
   const fl=$('#a_file').files[0], row={title,topic:$('#a_topic').value.trim()||NOTOPIC,shelf:$('#a_shelf').value||null,author:$('#a_author').value.trim()||null,age:$('#a_age').value.trim()||null};
   if(fl) row.photo = await upload(fl);
-  err((await sb.from('kid_book').insert(row)).error); toast('Đã thêm'); refresh();
+  err((await retry(()=>sb.from('kid_book').insert(row))).error); toast('Đã thêm'); refresh();
 };
 </script>
 </body>
