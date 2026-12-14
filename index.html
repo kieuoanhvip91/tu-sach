@@ -119,8 +119,9 @@ function card(b){
     ${!S.tab?sorter(b):`<span class="tag">${esc(b.topic)}</span>`}
     ${due?`<span class="tag ${due<=today()?'due':'rot'}">Luân phiên · đổi ${dm(due)}</span>`:''}
     ${!S.tab?'':b.shelf==='Luân phiên'?`<label class="ck"><input type="checkbox" onchange="pick(${b.id},this.checked)"> Cho lên kệ Hay đọc</label>`
-      :due?`<label class="ck"><input type="checkbox" checked onchange="pick(${b.id},this.checked)"> Đang đọc lượt này</label>`
-      :`<select class="mv" onchange="move(${b.id},this.value)">${Object.keys(SHELF).map(s=>`<option ${s===b.shelf?'selected':''}>${s}</option>`).join('')}</select>`}
+      :due?`<label class="ck"><input type="checkbox" checked onchange="pick(${b.id},this.checked)"> Đang đọc lượt này</label>`:''}
+    ${S.tab?`<select class="mv" onchange="move(${b.id},this.value)">${opts([['','📚 Tất cả (bỏ khỏi kệ)'],...Object.keys(SHELF).map(s=>[s,s])],b.shelf)}</select>`:''}
+    ${S.tab==='Thanh lý'?`<button class="btn sm" onclick="delBook(${b.id})">🗑 Đã cho đi · Xoá</button>`:''}
   </div></div>`;
 }
 // Tick ở kệ Luân phiên -> sang Hay đọc (đánh dấu from_rot); bỏ tick -> về Luân phiên
