@@ -71,7 +71,7 @@ function useKind(k){
   const st = document.documentElement.style; ['--brand','--ink','--brand-50','--g2'].forEach((v,i)=>st.setProperty(v,K.color[i]));
   document.querySelector('meta[name=theme-color]').content = K.color[0];
 }
-window.kind = async k => { useKind(k); Object.assign(S,{tab:'',topic:'',q:''}); await refresh(); scrollTo(0,0); };
+window.kind = async k => { useKind(k); Object.assign(S,{tab:'',topic:'',q:'',vis:null}); await refresh(); scrollTo(0,0); };
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -100,7 +100,7 @@ sb.auth.onAuthStateChange(async (_e,s) => {
   $('#login').classList.toggle('hidden',!!s); $('#app').classList.toggle('hidden',!s);
   if(s && !S.booted){ S.booted=1; await refresh(); }
 });
-window.set = (k,v) => { S[k]=v; render(); if(k==='tab') scrollTo(0,0); };
+window.set = (k,v) => { S[k]=v; S.vis=null; render(); if(k==='tab') scrollTo(0,0); };
 
 // Lượt luân phiên: lấy từ kệ Luân phiên sang kệ Hay đọc/Hay chơi, hết 14 ngày thì đến hạn đổi
 const rotOut = () => S.books.filter(b=>b.shelf===K.fav && b.from_rot);
@@ -110,18 +110,46 @@ function render(){
   $('#tab').innerHTML = TABS.map(([k,i,l])=>`<button class="${S.tab===k?'on':''}" onclick="set('tab','${k}')"><b>${i}</b>${l}</button>`).join('');
   const inTab = S.books.filter(b=>!S.tab||b.shelf===S.tab);
   const q = S.q.toLowerCase();
-  const L = inTab.filter(b=>(!S.topic||b.topic===S.topic) && (!q||[b.title,b.author,b.series,b.note].join(' ').toLowerCase().includes(q)));
+  const L = S.vis ? S.vis.map(id=>S.books.find(b=>b.id===id)).filter(Boolean) : inTab.filter(b=>(!S.topic||b.topic===S.topic) && (!q||[b.title,b.author,b.series,b.note].join(' ').toLowerCase().includes(q)));
   const topics = [...new Set(inTab.map(b=>b.topic))];
   const title = (TABS.find(t=>t[0]===S.tab)||TABS[0]);
   $('#main').innerHTML = `<div class="seg">${Object.entries(KINDS).map(([k,v])=>`<button class="${S.kind===k?'on':''}" onclick="kind('${k}')">${v.icon} ${v.name}</button>`).join('')}</div>
   <h1>${title[1]} ${S.tab?title[2]:K.name+' của con'} · ${inTab.length} ${K.unit}</h1>
   ${S.tab==='Luân phiên'||S.tab===K.fav?rotCard():''}
-  <input class="in" style="margin:0 0 4px" placeholder="${K.q}" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(window._t);window._t=setTimeout(render,250)">
+  <div style="display:flex;gap:6px;margin:0 0 4px"><input class="in" style="margin:0;flex:1" placeholder="${K.q}" value="${esc(S.q)}" oninput="S.q=this.value;S.vis=null;clearTimeout(window._t);window._t=setTimeout(render,250)">
+  <label class="btn" style="margin:0;white-space:nowrap;cursor:pointer" title="Tìm bằng ảnh">📷<input type="file" accept="image/*" class="hidden" onchange="vsearch(this.files[0]);this.value=''"></label></div>
+  ${S.vis?`<p class="small" style="margin:4px 0">📷 ${S.vis.length} ${K.item} giống ảnh nhất (giống nhất đứng đầu) · <a href="#" onclick="S.vis=null;render();return false">Bỏ tìm ảnh</a></p>`:''}
   <div class="chips"><button class="chip ${!S.topic?'on':''}" onclick="set('topic','')">Mọi chủ đề</button>${topics.map(t=>`<button class="chip ${S.topic===t?'on':''}" onclick="set('topic','${esc(t)}')">${esc(t)} ${inTab.filter(b=>b.topic===t).length}</button>`).join('')}</div>
   <div class="grid">${L.map(card).join('')||`<p class="muted small">Chưa có ${K.item}.</p>`}</div>
   ${S.tab?`<button class="btn" style="width:100%;margin-top:14px" onclick="set('tab','')">${K.icon} Thêm ${K.item} / xếp chủ đề ở mục Tất cả</button>`:addForm()}`;
 }
 window.render = render; window.S = S;
+
+// Tìm bằng ảnh: DINOv2 chạy ngay trên máy (tải ~24MB lần đầu), vector ảnh lưu cache localStorage theo đường dẫn ảnh
+// ponytail: so khớp tuần tự mọi ảnh trong tủ; >1000 món thì chuyển vector lên cột pgvector
+let FX;
+const VC = JSON.parse(localStorage.vcache||'{}');
+async function vec(src){
+  FX ||= await (await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js')).pipeline('image-feature-extraction','Xenova/dinov2-small',{dtype:'q8'});
+  const o = await FX(src), v = Array.from(o.data.slice(0,o.dims[2])), n = Math.hypot(...v);
+  return v.map(x=>+(x/n).toFixed(4));
+}
+window.vsearch = async file => {
+  if(!file) return;
+  const items = S.books.filter(b=>b.photo && S.url[b.photo]);
+  if(!items.length) return toast('Chưa có ảnh nào để so.');
+  const msg = t => { let d=$('#vmsg'); if(!d){ d=document.createElement('div'); d.id='vmsg'; d.className='toast'; document.body.append(d); } d.textContent=t; };
+  try{
+    msg('📷 Đang chuẩn bị bộ nhận diện ảnh…');
+    const u = URL.createObjectURL(file), q = await vec(u); URL.revokeObjectURL(u);
+    let i=0;
+    for(const b of items){ if(!VC[b.photo]){ msg(`📷 Đang đọc ảnh trong tủ ${++i}…`); try{ VC[b.photo]=await vec(S.url[b.photo]); }catch(e){} } }
+    try{ localStorage.vcache = JSON.stringify(VC); }catch(e){}
+    S.vis = items.filter(b=>VC[b.photo]).map(b=>[b.id, q.reduce((s,x,k)=>s+x*VC[b.photo][k],0)]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
+    S.tab=''; S.topic=''; S.q=''; render(); scrollTo(0,0);
+  }catch(e){ toast('Lỗi tìm ảnh: '+e.message); }
+  finally{ $('#vmsg')?.remove(); }
+};
 
 function rotCard(){
   const out = rotOut(), pool = S.books.filter(b=>b.shelf==='Luân phiên').length;
