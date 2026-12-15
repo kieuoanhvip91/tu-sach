@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tủ sách của con</title>
-<meta name="apple-mobile-web-app-title" content="Tủ sách"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#335D8A"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Sách & Đồ chơi của con</title>
+<meta name="apple-mobile-web-app-title" content="Sách & Đồ chơi"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#335D8A"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Cùng bộ màu Navy Pastel với Tí hon Học */
@@ -15,7 +15,8 @@ button,input,select,textarea{font:inherit;color:inherit}.hidden{display:none!imp
 .in{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;outline:0;margin-top:8px}.in:focus{border-color:var(--brand)}
 .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--brand-50);color:var(--brand)}.btn.pri{background:var(--brand);color:#fff}.btn.sm{padding:5px 10px;font-size:13px;border-radius:9px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:var(--muted)}.small{font-size:13px}
-h1{font-size:21px;margin:4px 0 12px;padding:18px 16px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#335D8A,#6F9CC9 75%,#EAF4FD)}h3{margin:0 0 8px;font-size:16px;color:var(--brand)}
+h1{font-size:21px;margin:4px 0 12px;padding:18px 16px;border-radius:18px;color:#fff;background:linear-gradient(120deg,var(--brand),var(--g2) 75%,var(--brand-50))}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px;font-weight:700;cursor:pointer}.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}h3{margin:0 0 8px;font-size:16px;color:var(--brand)}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:2px}.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}.chip.on{background:var(--pink);border-color:var(--pink);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .bk{background:#fff;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
@@ -35,7 +36,7 @@ select.mv{font-size:12.5px;border:1.5px solid var(--line);border-radius:9px;padd
 </head>
 <body>
 <div id="login" class="login hidden"><div class="card">
-  <img src="icon-180.png" alt="" width="72" height="72" style="border-radius:18px"><h2 style="margin:4px 0">Tủ sách của con</h2>
+  <img src="icon-180.png" alt="" width="72" height="72" style="border-radius:18px"><h2 style="margin:4px 0">Sách & Đồ chơi của con</h2>
   <p class="muted small">Dùng cùng email & mật khẩu với Tí hon Studio</p>
   <input id="lemail" class="in" type="email" value="kieuoanh0912@gmail.com" autocomplete="email">
   <input id="lpass" class="in" type="password" placeholder="Mật khẩu" autocomplete="current-password" onkeydown="event.key==='Enter'&&login()">
@@ -50,24 +51,43 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 // Khoá publishable công khai; dữ liệu + ảnh bảo vệ bằng RLS is_owner().
 const sb = createClient('https://adfbdlrdjnuppooizigv.supabase.co', 'sb_publishable_MuRXH0X6Ml3jUgzl2XGg9w_lQKFbY6K');
 const OWNER = 'kieuoanh0912@gmail.com', ROT_DAYS = 14;
-const TABS = [['','📚','Tất cả'],['Mới','✨','Sách mới'],['Hay đọc','❤️','Hay đọc'],['Luân phiên','🔄','Luân phiên'],['Thanh lý','🎁','Cho đi']];
-const SHELF = {'Mới':'new','Hay đọc':'fav','Luân phiên':'rot','Thanh lý':'out'}, NOSHELF = 'Chưa vào kệ', NOTOPIC = 'Chưa xếp';
-const TOPICS = ['Truyện tranh & Ehon','Khoa học & Tự nhiên','Giao thông','Kỹ năng sống','Nghề nghiệp','Tiếng Anh','Toán & Tư duy','Cổ tích','Khác'];
+// 2 tủ dùng chung giao diện, mỗi tủ 1 bảng + 1 bucket riêng
+const KINDS = {
+  sach:{tbl:'kid_book',bucket:'kid-books',icon:'📚',ph:'📖',name:'Tủ sách',unit:'cuốn',item:'sách',fav:'Hay đọc',verb:'đọc',newL:'Sách mới',
+    color:['#335D8A','#172F57','#EAF4FD','#6F9CC9'],q:'🔎 Tìm tên, tác giả, bộ sách…',photo:'ảnh bìa',
+    lb:{title:'Tên sách',author:'Tác giả',translator:'Dịch giả',series:'Bộ sách',publisher:'NXB',note:'Ghi chú (con thích trang nào…)'},
+    topics:['Truyện tranh & Ehon','Khoa học & Tự nhiên','Giao thông','Kỹ năng sống','Nghề nghiệp','Tiếng Anh','Toán & Tư duy','Cổ tích','Khác']},
+  dochoi:{tbl:'kid_toy',bucket:'kid-toys',icon:'🧸',ph:'🧸',name:'Tủ đồ chơi',unit:'món',item:'đồ chơi',fav:'Hay chơi',verb:'chơi',newL:'Đồ mới',
+    color:['#C2410C','#431407','#FFF4E6','#F59E0B'],q:'🔎 Tìm tên, hãng, nơi cất…',photo:'ảnh đồ chơi',
+    lb:{title:'Tên đồ chơi',author:'Hãng / thương hiệu',translator:'Số món / bộ phận',series:'Cất ở đâu (hộp, kệ…)',publisher:'Tình trạng',note:'Ghi chú (con chơi thế nào, thiếu gì…)'},
+    topics:['Xe & Công trình','Robot & Siêu nhân','Âm nhạc','Xếp hình & Tư duy','Trò chơi cùng nhau','Vẽ & Sáng tạo','Kỹ năng & Thói quen','Búp bê & Tượng','Khác']}
+};
+let K, TABS, SHELF, TOPICS;
+const NOSHELF = 'Chưa vào kệ', NOTOPIC = 'Chưa xếp';
+function useKind(k){
+  S.kind = KINDS[k]?k:'sach'; K = KINDS[S.kind]; localStorage.kind = S.kind; history.replaceState(null,'','#'+S.kind);
+  TABS = [['',K.icon,'Tất cả'],['Mới','✨',K.newL],[K.fav,'❤️',K.fav],['Luân phiên','🔄','Luân phiên'],['Thanh lý','🎁','Cho đi']];
+  SHELF = {'Mới':'new',[K.fav]:'fav','Luân phiên':'rot','Thanh lý':'out'}; TOPICS = K.topics;
+  const st = document.documentElement.style; ['--brand','--ink','--brand-50','--g2'].forEach((v,i)=>st.setProperty(v,K.color[i]));
+  document.querySelector('meta[name=theme-color]').content = K.color[0];
+}
+window.kind = async k => { useKind(k); Object.assign(S,{tab:'',topic:'',q:''}); await refresh(); scrollTo(0,0); };
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const addDays = (d,n) => new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
 const dm = d => d.split('-').reverse().slice(0,2).join('/');
 const S = {tab:'', topic:'', q:'', books:[], url:{}};
+useKind((location.hash.slice(1))||localStorage.kind);
 const toast = t => { const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),1800); };
 // Rớt mạng (Load failed/Failed to fetch) thì thử lại tối đa 2 lần
 const retry = async f => { for(let i=0;;i++){ const r = await f(); if(!r.error || i>=2 || !/load failed|fetch|network/i.test(r.error.message)) return r; await new Promise(s=>setTimeout(s,1500)); } };
 const err = e => { if(e){ toast('Lỗi: '+e.message); throw e; } };
 
 async function load(){
-  const r = await sb.from('kid_book').select('*').order('id',{ascending:false}); err(r.error); S.books = r.data;
+  const r = await sb.from(K.tbl).select('*').order('id',{ascending:false}); err(r.error); S.books = r.data;
   const need = S.books.filter(b=>b.photo && !S.url[b.photo]).map(b=>b.photo);
-  if(need.length){ const {data} = await sb.storage.from('kid-books').createSignedUrls(need, 86400); (data||[]).forEach(x=>{ if(x.signedUrl) S.url[x.path]=x.signedUrl; }); }
+  if(need.length){ const {data} = await sb.storage.from(K.bucket).createSignedUrls(need, 86400); (data||[]).forEach(x=>{ if(x.signedUrl) S.url[x.path]=x.signedUrl; }); }
 }
 const refresh = async () => { await load(); render(); };
 window.login = async () => {
@@ -82,63 +102,64 @@ sb.auth.onAuthStateChange(async (_e,s) => {
 });
 window.set = (k,v) => { S[k]=v; render(); if(k==='tab') scrollTo(0,0); };
 
-// Lượt luân phiên: sách lấy từ kệ Luân phiên sang Hay đọc, hết 14 ngày thì đến hạn đổi
-const rotOut = () => S.books.filter(b=>b.shelf==='Hay đọc' && b.from_rot);
+// Lượt luân phiên: lấy từ kệ Luân phiên sang kệ Hay đọc/Hay chơi, hết 14 ngày thì đến hạn đổi
+const rotOut = () => S.books.filter(b=>b.shelf===K.fav && b.from_rot);
 const dueOf = b => addDays(b.since, ROT_DAYS);
 
 function render(){
   $('#tab').innerHTML = TABS.map(([k,i,l])=>`<button class="${S.tab===k?'on':''}" onclick="set('tab','${k}')"><b>${i}</b>${l}</button>`).join('');
   const inTab = S.books.filter(b=>!S.tab||b.shelf===S.tab);
   const q = S.q.toLowerCase();
-  const L = inTab.filter(b=>(!S.topic||b.topic===S.topic) && (!q||[b.title,b.author,b.series].join(' ').toLowerCase().includes(q)));
+  const L = inTab.filter(b=>(!S.topic||b.topic===S.topic) && (!q||[b.title,b.author,b.series,b.note].join(' ').toLowerCase().includes(q)));
   const topics = [...new Set(inTab.map(b=>b.topic))];
   const title = (TABS.find(t=>t[0]===S.tab)||TABS[0]);
-  $('#main').innerHTML = `<h1>${title[1]} ${S.tab?title[2]:'Tủ sách của con'} · ${inTab.length} cuốn</h1>
-  ${S.tab==='Luân phiên'||S.tab==='Hay đọc'?rotCard():''}
-  <input class="in" style="margin:0 0 4px" placeholder="🔎 Tìm tên, tác giả, bộ sách…" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(window._t);window._t=setTimeout(render,250)">
+  $('#main').innerHTML = `<div class="seg">${Object.entries(KINDS).map(([k,v])=>`<button class="${S.kind===k?'on':''}" onclick="kind('${k}')">${v.icon} ${v.name}</button>`).join('')}</div>
+  <h1>${title[1]} ${S.tab?title[2]:K.name+' của con'} · ${inTab.length} ${K.unit}</h1>
+  ${S.tab==='Luân phiên'||S.tab===K.fav?rotCard():''}
+  <input class="in" style="margin:0 0 4px" placeholder="${K.q}" value="${esc(S.q)}" oninput="S.q=this.value;clearTimeout(window._t);window._t=setTimeout(render,250)">
   <div class="chips"><button class="chip ${!S.topic?'on':''}" onclick="set('topic','')">Mọi chủ đề</button>${topics.map(t=>`<button class="chip ${S.topic===t?'on':''}" onclick="set('topic','${esc(t)}')">${esc(t)} ${inTab.filter(b=>b.topic===t).length}</button>`).join('')}</div>
-  <div class="grid">${L.map(card).join('')||'<p class="muted small">Chưa có sách.</p>'}</div>
-  ${S.tab?`<button class="btn" style="width:100%;margin-top:14px" onclick="set('tab','')">📚 Thêm sách / xếp chủ đề ở mục Tất cả</button>`:addForm()}`;
+  <div class="grid">${L.map(card).join('')||`<p class="muted small">Chưa có ${K.item}.</p>`}</div>
+  ${S.tab?`<button class="btn" style="width:100%;margin-top:14px" onclick="set('tab','')">${K.icon} Thêm ${K.item} / xếp chủ đề ở mục Tất cả</button>`:addForm()}`;
 }
 window.render = render; window.S = S;
 
 function rotCard(){
   const out = rotOut(), pool = S.books.filter(b=>b.shelf==='Luân phiên').length;
-  if(!out.length) return `<div class="card small">🔄 <b>Lịch luân phiên ${ROT_DAYS} ngày/lượt.</b> ${S.tab==='Luân phiên'?'Tick ô "Cho lên kệ Hay đọc" ở các cuốn muốn đọc lượt này, sách tự chuyển sang tab Hay đọc.':`Chưa có sách luân phiên trên kệ. Vào tab Luân phiên (${pool} cuốn) để chọn.`}</div>`;
+  if(!out.length) return `<div class="card small">🔄 <b>Lịch luân phiên ${ROT_DAYS} ngày/lượt.</b> ${S.tab==='Luân phiên'?`Tick ô "Cho lên kệ ${K.fav}" ở các ${K.unit} muốn ${K.verb} lượt này, ${K.item} tự chuyển sang tab ${K.fav}.`:`Chưa có ${K.item} luân phiên trên kệ. Vào tab Luân phiên (${pool} ${K.unit}) để chọn.`}</div>`;
   const due = out.map(dueOf).sort()[0], late = due <= today();
-  return `<div class="card small">🔄 <b>Lượt này: ${out.length} cuốn từ Luân phiên</b> · đổi lượt ngày <b>${dm(due)}</b>${late?' <span class="tag due">Đến lượt đổi!</span>':''}
-    <div class="muted">Bấm "Đổi lượt" để trả các cuốn này về kệ Luân phiên, rồi tick chọn cuốn mới.</div>
+  return `<div class="card small">🔄 <b>Lượt này: ${out.length} ${K.unit} từ Luân phiên</b> · đổi lượt ngày <b>${dm(due)}</b>${late?' <span class="tag due">Đến lượt đổi!</span>':''}
+    <div class="muted">Bấm "Đổi lượt" để trả các ${K.unit} này về kệ Luân phiên, rồi tick chọn ${K.unit} mới.</div>
     <button class="btn sm ${late?'pri':''}" style="margin-top:6px" onclick="swapRound()">Đổi lượt</button></div>`;
 }
 function card(b){
   const img = b.photo && S.url[b.photo];
-  const due = b.shelf==='Hay đọc' && b.from_rot ? dueOf(b) : '';
-  return `<div class="bk"><div class="ph" style="${img?`background-image:url('${esc(img)}')`:''}" onclick="view(${b.id})">${img?'':'📖'}</div>
+  const due = b.shelf===K.fav && b.from_rot ? dueOf(b) : '';
+  return `<div class="bk"><div class="ph" style="${img?`background-image:url('${esc(img)}')`:''}" onclick="view(${b.id})">${img?'':K.ph}</div>
   <div class="bd"><b>${esc(b.title)}</b>
     <span class="small muted">${esc(b.author||'')}</span>
     ${!S.tab?sorter(b):`<span class="tag">${esc(b.topic)}</span>`}
     ${due?`<span class="tag ${due<=today()?'due':'rot'}">Luân phiên · đổi ${dm(due)}</span>`:''}
-    ${!S.tab?'':b.shelf==='Luân phiên'?`<label class="ck"><input type="checkbox" onchange="pick(${b.id},this.checked)"> Cho lên kệ Hay đọc</label>`
-      :due?`<label class="ck"><input type="checkbox" checked onchange="pick(${b.id},this.checked)"> Đang đọc lượt này</label>`:''}
-    ${S.tab?`<select class="mv" onchange="move(${b.id},this.value)">${opts([['','📚 Tất cả (bỏ khỏi kệ)'],...Object.keys(SHELF).map(s=>[s,s])],b.shelf)}</select>`:''}
+    ${!S.tab?'':b.shelf==='Luân phiên'?`<label class="ck"><input type="checkbox" onchange="pick(${b.id},this.checked)"> Cho lên kệ ${K.fav}</label>`
+      :due?`<label class="ck"><input type="checkbox" checked onchange="pick(${b.id},this.checked)"> Đang ${K.verb} lượt này</label>`:''}
+    ${S.tab?`<select class="mv" onchange="move(${b.id},this.value)">${opts([['',K.icon+' Tất cả (bỏ khỏi kệ)'],...Object.keys(SHELF).map(s=>[s,s])],b.shelf)}</select>`:''}
     ${S.tab==='Thanh lý'?`<button class="btn sm" onclick="delBook(${b.id})">🗑 Đã cho đi · Xoá</button>`:''}
   </div></div>`;
 }
 // Tick ở kệ Luân phiên -> sang Hay đọc (đánh dấu from_rot); bỏ tick -> về Luân phiên
 window.pick = async (id,on) => {
-  err((await sb.from('kid_book').update(on?{shelf:'Hay đọc',from_rot:true,since:today()}:{shelf:'Luân phiên',from_rot:false,since:today()}).eq('id',id)).error);
-  toast(on?'Đã chuyển sang Hay đọc':'Đã trả về Luân phiên'); refresh();
+  err((await sb.from(K.tbl).update(on?{shelf:K.fav,from_rot:true,since:today()}:{shelf:'Luân phiên',from_rot:false,since:today()}).eq('id',id)).error);
+  toast(on?'Đã chuyển sang '+K.fav:'Đã trả về Luân phiên'); refresh();
 };
-window.move = async (id,shelf) => { shelf ||= null; err((await sb.from('kid_book').update({shelf,from_rot:false,since:today()}).eq('id',id)).error); toast(shelf?'Đã chuyển sang '+shelf:'Đã bỏ khỏi kệ'); refresh(); };
-window.retopic = async (id,topic) => { err((await sb.from('kid_book').update({topic}).eq('id',id)).error); toast('Đã xếp vào '+topic); refresh(); };
+window.move = async (id,shelf) => { shelf ||= null; err((await sb.from(K.tbl).update({shelf,from_rot:false,since:today()}).eq('id',id)).error); toast(shelf?'Đã chuyển sang '+shelf:'Đã bỏ khỏi kệ'); refresh(); };
+window.retopic = async (id,topic) => { err((await sb.from(K.tbl).update({topic}).eq('id',id)).error); toast('Đã xếp vào '+topic); refresh(); };
 // Mục Tất cả: mỗi cuốn có 2 ô chọn Chủ đề + Kệ (tab) để chị tự xếp
 const opts = (list,cur) => list.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('');
 const sorter = b => `<select class="mv" onchange="retopic(${b.id},this.value)">${opts([NOTOPIC,...TOPICS,...(TOPICS.includes(b.topic)||b.topic===NOTOPIC?[]:[b.topic])].map(t=>[t,(t===NOTOPIC?'📂 ':'')+t]),b.topic)}</select>
     <select class="mv" style="margin-top:0" onchange="move(${b.id},this.value)">${opts([['','🗂 '+NOSHELF],...TABS.slice(1).map(t=>[t[0],t[1]+' '+t[2]])],b.shelf||'')}</select>`;
 window.swapRound = async () => {
-  const ids = rotOut().map(b=>b.id); if(!ids.length||!confirm(`Trả ${ids.length} cuốn về kệ Luân phiên?`)) return;
-  err((await sb.from('kid_book').update({shelf:'Luân phiên',from_rot:false,since:today()}).in('id',ids)).error);
-  S.tab='Luân phiên'; toast('Đã đổi lượt — tick chọn sách mới'); refresh();
+  const ids = rotOut().map(b=>b.id); if(!ids.length||!confirm(`Trả ${ids.length} ${K.unit} về kệ Luân phiên?`)) return;
+  err((await sb.from(K.tbl).update({shelf:'Luân phiên',from_rot:false,since:today()}).in('id',ids)).error);
+  S.tab='Luân phiên'; toast('Đã đổi lượt — tick chọn '+K.item+' mới'); refresh();
 };
 
 window.view = id => {
@@ -146,11 +167,11 @@ window.view = id => {
   const f = (k,l) => `<label class="small muted">${l}<input id="e_${k}" class="in" style="margin-top:2px" value="${esc(b[k])}"></label>`;
   $('#dlg').innerHTML = `<div class="dlg" onclick="if(event.target===this)this.remove()"><div class="card">
     ${img?`<img src="${esc(img)}" alt="">`:''}
-    ${f('title','Tên sách')}<label class="small muted">Chủ đề<input id="e_topic" class="in" style="margin-top:2px" list="tps" value="${esc(b.topic)}"></label>
-    <div class="g2">${f('author','Tác giả')}${f('translator','Dịch giả')}</div>
-    ${f('series','Bộ sách')}<div class="g2">${f('publisher','NXB')}${f('age','Độ tuổi')}</div>${f('note','Ghi chú (con thích trang nào…)')}
+    ${f('title',K.lb.title)}<label class="small muted">Chủ đề<input id="e_topic" class="in" style="margin-top:2px" list="tps" value="${esc(b.topic)}"></label>
+    <div class="g2">${f('author',K.lb.author)}${f('translator',K.lb.translator)}</div>
+    ${f('series',K.lb.series)}<div class="g2">${f('publisher',K.lb.publisher)}${f('age','Độ tuổi')}</div>${f('note',K.lb.note)}
     <label class="small muted">Đổi ảnh<input id="e_file" class="in" type="file" accept="image/*"></label>
-    <div class="g2" style="margin-top:10px"><button class="btn pri" onclick="saveBook(${id})">Lưu</button><button class="btn" onclick="delBook(${id})">Xoá sách</button></div>
+    <div class="g2" style="margin-top:10px"><button class="btn pri" onclick="saveBook(${id})">Lưu</button><button class="btn" onclick="delBook(${id})">Xoá ${K.item}</button></div>
     <datalist id="tps">${TOPICS.map(t=>`<option value="${t}">`).join('')}</datalist></div></div>`;
 };
 // Thu nhỏ ảnh trước khi tải (ảnh iPhone vài MB -> ~200KB)
@@ -158,29 +179,29 @@ async function upload(file){
   const im = await createImageBitmap(file), k = Math.min(1, 1000/Math.max(im.width,im.height));
   const c = Object.assign(document.createElement('canvas'),{width:im.width*k|0,height:im.height*k|0}); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',.8)), path = Date.now()+'.jpg';
-  err((await retry(()=>sb.storage.from('kid-books').upload(path, blob, {contentType:'image/jpeg',upsert:true}))).error); return path;
+  err((await retry(()=>sb.storage.from(K.bucket).upload(path, blob, {contentType:'image/jpeg',upsert:true}))).error); return path;
 }
 const FIELDS = ['title','topic','author','translator','series','publisher','age','note'];
 window.saveBook = async id => {
-  const row = Object.fromEntries(FIELDS.map(k=>[k,$('#e_'+k).value.trim()||null])); if(!row.title) return toast('Cần tên sách'); row.topic ||= NOTOPIC;
+  const row = Object.fromEntries(FIELDS.map(k=>[k,$('#e_'+k).value.trim()||null])); if(!row.title) return toast('Cần '+K.lb.title.toLowerCase()); row.topic ||= NOTOPIC;
   const fl = $('#e_file').files[0]; if(fl) row.photo = await upload(fl);
-  err((await retry(()=>sb.from('kid_book').update(row).eq('id',id))).error); $('#dlg').innerHTML=''; toast('Đã lưu'); refresh();
+  err((await retry(()=>sb.from(K.tbl).update(row).eq('id',id))).error); $('#dlg').innerHTML=''; toast('Đã lưu'); refresh();
 };
-window.delBook = async id => { if(!confirm('Xoá hẳn cuốn này khỏi tủ?')) return; err((await sb.from('kid_book').delete().eq('id',id)).error); $('#dlg').innerHTML=''; refresh(); };
+window.delBook = async id => { if(!confirm(`Xoá hẳn ${K.unit} này khỏi tủ?`)) return; err((await sb.from(K.tbl).delete().eq('id',id)).error); $('#dlg').innerHTML=''; refresh(); };
 
-const addForm = () => `<details class="card" style="margin-top:14px"><summary>➕ Thêm sách</summary>
-  <p class="small muted">Hoặc gửi ảnh bìa cho Trợ lý Oanh trên Telegram, em tự nhập và xếp chủ đề.</p>
+const addForm = () => `<details class="card" style="margin-top:14px"><summary>➕ Thêm ${K.item}</summary>
+  <p class="small muted">Hoặc gửi ${K.photo} cho Trợ lý Oanh trên Telegram, em tự nhập và xếp chủ đề.</p>
   <input id="a_file" class="in" type="file" accept="image/*">
-  <input id="a_title" class="in" placeholder="Tên sách *">
+  <input id="a_title" class="in" placeholder="${K.lb.title} *">
   <div class="g2"><input id="a_topic" class="in" placeholder="Chủ đề" list="tps2" value="${esc(S.topic)}"><select id="a_shelf" class="in">${opts([['',NOSHELF],...Object.keys(SHELF).map(s=>[s,s])],'')}</select></div>
-  <div class="g2"><input id="a_author" class="in" placeholder="Tác giả"><input id="a_age" class="in" placeholder="Độ tuổi"></div>
+  <div class="g2"><input id="a_author" class="in" placeholder="${K.lb.author}"><input id="a_age" class="in" placeholder="Độ tuổi"></div>
   <button class="btn pri" style="width:100%;margin-top:10px" onclick="addBook()">Lưu</button>
   <datalist id="tps2">${TOPICS.map(t=>`<option value="${t}">`).join('')}</datalist></details>`;
 window.addBook = async () => {
-  const title=$('#a_title').value.trim(); if(!title) return toast('Cần tên sách');
+  const title=$('#a_title').value.trim(); if(!title) return toast('Cần '+K.lb.title.toLowerCase());
   const fl=$('#a_file').files[0], row={title,topic:$('#a_topic').value.trim()||NOTOPIC,shelf:$('#a_shelf').value||null,author:$('#a_author').value.trim()||null,age:$('#a_age').value.trim()||null};
   if(fl) row.photo = await upload(fl);
-  err((await retry(()=>sb.from('kid_book').insert(row))).error); toast('Đã thêm'); refresh();
+  err((await retry(()=>sb.from(K.tbl).insert(row))).error); toast('Đã thêm'); refresh();
 };
 </script>
 </body>
